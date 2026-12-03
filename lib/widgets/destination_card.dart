@@ -11,8 +11,12 @@ class DestinationCard extends StatelessWidget {
     return Card(
       child: Column(
         children: [
-          Image.network(destination.imageUrl, height: 150, width: double.infinity,
-              fit: BoxFit.cover),
+          Image.network(
+            destination.imageUrl,
+            height: 150,
+            width: double.infinity,
+            fit: BoxFit.cover,
+          ),
           Padding(
             padding: const EdgeInsets.all(8.0),
             child: Text(destination.name),

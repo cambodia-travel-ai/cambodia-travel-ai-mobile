@@ -5,8 +5,6 @@ class AiChatScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('AI Chat Screen')),
-    );
+    return const Scaffold(body: Center(child: Text('AI Chat Screen')));
   }
 }

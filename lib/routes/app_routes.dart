@@ -18,7 +18,8 @@ class AppRoutes {
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
     return MaterialPageRoute(
-      builder: (_) => const Scaffold(body: Center(child: Text('Route: ${settings.name}'))),
+      builder: (_) =>
+          Scaffold(body: Center(child: Text('Route: ${settings.name}'))),
     );
   }
 }
