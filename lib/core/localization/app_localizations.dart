@@ -29,7 +29,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      supportedLocales.any((supported) => supported.languageCode == locale.languageCode);
+      AppLocalizations.supportedLocales.any((supported) => supported.languageCode == locale.languageCode);
 
   @override
   Future<AppLocalizations> load(Locale locale) async {
