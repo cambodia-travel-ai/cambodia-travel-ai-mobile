@@ -1,138 +1,98 @@
 import 'package:flutter/material.dart';
 
-import 'package:cambodia_travel_ai_mobile/core/theme/app_colors.dart';
-import 'package:cambodia_travel_ai_mobile/core/theme/app_radius.dart';
 import 'package:cambodia_travel_ai_mobile/core/theme/app_spacing.dart';
+import 'package:cambodia_travel_ai_mobile/widgets/destination_card.dart';
 
-/// A reusable example that shows how [AppRadius] tokens shape a
-/// destination card. It follows the card, media and button radii
-/// defined by the design system instead of hard-coded values.
 class DestinationCardDemo extends StatelessWidget {
   const DestinationCardDemo({super.key});
 
-  static const String _imageUrl =
+  static const String _angkorImage =
       'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/'
       'Angkor_Wat_at_sunrise%2C_Siem_Reap%2C_Cambodia.jpg/'
       '1280px-Angkor_Wat_at_sunrise%2C_Siem_Reap%2C_Cambodia.jpg';
-  static const String _destinationName = 'Angkor Wat';
-  static const String _location = 'Siem Reap, Cambodia';
+  static const String _royalPalaceImage =
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/'
+      'Royal_Palace_Phnom_Penh%2C_Cambodia.jpg/'
+      '1280px-Royal_Palace_Phnom_Penh%2C_Cambodia.jpg';
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme textTheme = Theme.of(context).textTheme;
-
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Material(
-            color: AppColors.surface,
-            elevation: 2,
-            clipBehavior: Clip.antiAlias,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildImage(),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    _destinationName,
-                    style: textTheme.titleLarge?.copyWith(
-                      color: AppColors.primaryText,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.location_on_outlined,
-                        size: AppSpacing.lg,
-                        color: AppColors.secondary,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Flexible(
-                        child: Text(
-                          _location,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: AppColors.secondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.surface,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.md,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                      ),
-                      child: const Text('Explore Now'),
-                    ),
-                  ),
-                ],
-              ),
+    return Scaffold(
+      appBar: AppBar(title: const Text('DestinationCard Demo')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildDestinationCard(
+              context,
+              name: 'Angkor Wat',
+              province: 'Siem Reap',
+              imageUrl: _angkorImage,
+              description: 'The magnificent temple complex of Angkor Wat, the largest religious monument in the world and a UNESCO World Heritage site.',
+              rating: 4.7,
             ),
-          ),
+            const SizedBox(height: AppSpacing.xl),
+            _buildDestinationCard(
+              context,
+              name: 'Royal Palace',
+              province: 'Phnom Penh',
+              imageUrl: _royalPalaceImage,
+              description: 'The Royal Palace of Phnom Penh, the royal residence of the King of Cambodia, featuring stunning architecture and silver pagoda.',
+              rating: 4.5,
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            _buildDestinationCard(
+              context,
+              name: 'Beng Mealea',
+              province: 'Siem Reap',
+              imageUrl:
+                  'https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/'
+                  'Beng_Mealea_Temple%2C_Cambodia.jpg/'
+                  '1280px-Beng_Mealea_Temple%2C_Cambodia.jpg',
+              description: 'A magnificent temple complex hidden in the jungle, similar in style to Angkor Wat but less restored.',
+              rating: null,
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            _buildDestinationCard(
+              context,
+              name: 'Tonle Sap Lake',
+              province: 'Pursat',
+              imageUrl:
+                  'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/'
+                  'Tonle_Sap_Lake%2C_Cambodia.jpg/'
+                  '1280px-Tonle_Sap_Lake%2C_Cambodia.jpg',
+              description: 'The largest freshwater lake in Southeast Asia, known for its floating villages and unique ecosystem.',
+              rating: 4.3,
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildImage() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Image.network(
-          _imageUrl,
-          fit: BoxFit.cover,
-          loadingBuilder: (context, child, progress) {
-            if (progress == null) {
-              return child;
-            }
-            return const ColoredBox(
-              color: AppColors.background,
-              child: Center(child: CircularProgressIndicator()),
-            );
-          },
-          errorBuilder: (context, error, stackTrace) {
-            return const ColoredBox(
-              color: AppColors.background,
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.image_not_supported_outlined,
-                      size: 40,
-                      color: AppColors.secondary,
-                    ),
-                    SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Image unavailable',
-                      style: TextStyle(color: AppColors.secondary),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+  Widget _buildDestinationCard(
+    BuildContext context, {
+    required String name,
+    required String province,
+    required String imageUrl,
+    required String description,
+    double? rating,
+  }) {
+    return DestinationCard(
+      name: name,
+      province: province,
+      imageUrl: imageUrl,
+      description: description,
+      rating: rating,
+      onTap: () {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Selected: $name'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      },
     );
   }
 }

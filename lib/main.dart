@@ -1,3 +1,4 @@
+import 'package:cambodia_travel_ai_mobile/features/destinations/destinations_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:cambodia_travel_ai_mobile/core/theme/app_theme.dart';
 import 'package:cambodia_travel_ai_mobile/core/localization/app_localizations.dart';
@@ -19,6 +20,7 @@ class CambodiaTravelApp extends StatelessWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       initialRoute: AppRoutes.splash,
       onGenerateRoute: AppRoutes.generateRoute,
+      // home: DestinationsScreen(),
     );
   }
 }
