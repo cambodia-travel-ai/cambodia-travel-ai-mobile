@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import 'api_config.dart';
-import 'api_exception.dart';
+import 'exceptions/api_exception.dart';
 
 /// Centralized HTTP client for all API requests, built on `package:http`.
 ///
@@ -18,16 +18,23 @@ import 'api_exception.dart';
 /// A single instance should be reused across the app; do not create a new
 /// [ApiClient] per request.
 class ApiClient {
-  ApiClient({http.Client? client, String? baseUrl})
-    : _client = client ?? http.Client(),
-      _ownsClient = client == null,
-      _baseUrl = baseUrl?.trim();
+  ApiClient({
+    http.Client? client,
+    String? baseUrl,
+    this.timeout = const Duration(seconds: 30),
+  }) : _client = client ?? http.Client(),
+       _ownsClient = client == null,
+       _baseUrl = baseUrl?.trim();
 
   final http.Client _client;
   final bool _ownsClient;
 
   /// Optional base URL override. When `null`, [ApiConfig.baseUrl] is used.
   final String? _baseUrl;
+
+  /// Maximum time to wait for a response before failing with
+  /// [ApiTimeoutException].
+  final Duration timeout;
 
   /// Performs a GET request. Query parameters are appended to the URL.
   Future<dynamic> get(
@@ -151,22 +158,27 @@ class ApiClient {
     }
 
     try {
-      final streamedResponse = await _client.send(request);
-      final response = await http.Response.fromStream(streamedResponse);
+      final response = await _performRequest(request).timeout(timeout);
       return _handleResponse(response);
-    } on ApiException {
+    } on AppException {
+      // Already a typed network/API error (e.g. from _handleResponse) — rethrow
+      // so HTTP status errors are never converted into NetworkException.
       rethrow;
-    } on SocketException catch (e) {
-      throw ApiException(
-        message: e.message.isEmpty ? 'Network error' : e.message,
+    } on TimeoutException {
+      throw const ApiTimeoutException();
+    } on SocketException {
+      throw const NetworkException(
+        message:
+            'No internet connection. Please check your network and try again.',
       );
-    } on http.ClientException catch (e) {
-      throw ApiException(message: e.message);
-    } on TimeoutException catch (e) {
-      throw ApiException(message: e.message ?? 'Request timed out');
-    } catch (e) {
-      throw ApiException(message: e.toString());
+    } on http.ClientException {
+      throw const NetworkException();
     }
+  }
+
+  Future<http.Response> _performRequest(http.Request request) async {
+    final streamedResponse = await _client.send(request);
+    return http.Response.fromStream(streamedResponse);
   }
 
   dynamic _handleResponse(http.Response response) {
@@ -174,33 +186,63 @@ class ApiClient {
     final success = _isSuccess(status);
     final body = response.body;
 
-    // Empty body (e.g. HTTP 204) is valid for successful requests.
-    if (body.isEmpty) {
-      if (success) return null;
-      throw ApiException(
-        message: _defaultMessageFor(status),
-        statusCode: status,
-      );
-    }
-
     dynamic decoded;
     var isJson = false;
-    try {
-      decoded = jsonDecode(body);
-      isJson = true;
-    } on FormatException {
-      // Preserve non-JSON bodies (e.g. HTML or plain text).
-      decoded = body;
+    if (body.isNotEmpty) {
+      try {
+        decoded = jsonDecode(body);
+        isJson = true;
+      } on FormatException {
+        // Preserve non-JSON bodies (e.g. HTML or plain text).
+        decoded = body;
+      }
     }
 
     if (success) {
-      return decoded;
+      // Empty body (e.g. HTTP 204) is valid for successful requests.
+      return body.isEmpty ? null : decoded;
     }
 
+    _throwHttpError(status, decoded, isJson);
+  }
+
+  /// Maps a non-2xx HTTP response to the most specific [AppException] subtype.
+  Never _throwHttpError(int status, dynamic decoded, bool isJson) {
+    final serverMessage = isJson ? _extractMessage(decoded) : null;
+
+    if (status == 401) {
+      throw UnauthorizedException(
+        message: serverMessage ?? _defaultMessageFor(status),
+        data: decoded,
+      );
+    }
+    if (status == 403) {
+      throw ForbiddenException(
+        message: serverMessage ?? _defaultMessageFor(status),
+        data: decoded,
+      );
+    }
+    if (status == 404) {
+      throw NotFoundException(
+        message: serverMessage ?? _defaultMessageFor(status),
+        data: decoded,
+      );
+    }
+    if (status == 422) {
+      throw ValidationException(
+        message: serverMessage ?? _defaultMessageFor(status),
+        data: decoded,
+        errors: ValidationException.parseErrors(decoded),
+      );
+    }
+    if (status >= 500 && status <= 599) {
+      // Deliberately use the generic server message to avoid exposing internal
+      // details; the raw payload is kept in `data` for logging.
+      throw ServerException(statusCode: status, data: decoded);
+    }
+    // HTTP 400 and any other unmapped non-2xx status.
     throw ApiException(
-      message:
-          _extractMessage(isJson ? decoded : null) ??
-          _defaultMessageFor(status),
+      message: serverMessage ?? _defaultMessageFor(status),
       statusCode: status,
       data: decoded,
     );
